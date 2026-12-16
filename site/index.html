@@ -26,6 +26,7 @@
     </div>
     <span class="spacer"></span>
     <button type="button" id="side-toggle" class="side-toggle" aria-expanded="true" aria-controls="side">Files</button>
+    <button type="button" id="colors-btn" title="Colors and highlights for the text view">Colors</button>
     <button type="button" id="theme" title="Switch light or dark" aria-label="Switch light or dark">◐</button>
   </header>
 
@@ -91,6 +92,7 @@
             <button type="button" id="opts-btn" aria-expanded="false" aria-controls="opts">View ▾</button>
             <div id="opts" class="popover opts" hidden>
               <label><input type="checkbox" id="opt-colors" checked> Colors</label>
+              <button type="button" id="opts-colors">Colors and highlights…</button>
               <label><input type="checkbox" id="opt-wrap" checked> Wrap long lines</label>
               <label><input type="checkbox" id="opt-stamps" checked> Times</label>
               <label><input type="checkbox" id="opt-lines"> Line numbers</label>
@@ -130,6 +132,8 @@
           </tbody>
         </table>
         <p class="small">Add <code>--timestamp="%F %T"</code> to put a time on every line. Long logs read fine; a month of them can be searched at once under <em>Search all</em>.</p>
+        <h3>Colors</h3>
+        <p class="small">The text view colors creatures, links, speech, whispers, thoughts and room names as a front end does. <em>Colors</em>, at the top, changes any of them, switches to ProfanityFE's colors, and adds highlights: a word or a regex, colored wherever it shows.</p>
         <h3>Keys</h3>
         <p class="small"><kbd>Ctrl</kbd>+<kbd>F</kbd> find in the log · <kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd> next / previous match · <kbd>Esc</kbd> clear the find</p>
         <p class="small"><a href="https://github.com/elanthia-online/logviewer" rel="noopener noreferrer">Source on GitHub</a> · made for <a href="https://github.com/elanthia-online/lich-5" rel="noopener noreferrer">Lich 5</a></p>
@@ -138,5 +142,41 @@
   </div>
 
   <div id="drop-overlay" class="drop-overlay" hidden><div>Drop log files or folders to open them</div></div>
+
+  <dialog id="colors-dialog" class="colors-dialog" aria-labelledby="cs-title">
+    <div class="cs-head">
+      <h2 id="cs-title">Colors and highlights</h2>
+      <button type="button" id="cs-close" aria-label="Close">✕</button>
+    </div>
+    <p class="small">How the text view colors game text, as a front end does. Changes show at once and are kept in this browser.</p>
+    <div class="cs-scheme">
+      <label>Scheme
+        <select id="cs-scheme">
+          <option value="builtin">Built-in</option>
+          <option value="profanity">ProfanityFE (dark background)</option>
+          <option value="custom" hidden>Custom</option>
+        </select>
+      </label>
+      <button type="button" id="cs-reset">Reset colors</button>
+    </div>
+    <div class="cs-table-wrap">
+      <table class="cs-table">
+        <thead><tr><th>On</th><th>Text of</th><th>Color</th><th>Background</th><th>Bold</th><th>Looks like</th></tr></thead>
+        <tbody id="cs-elements"></tbody>
+      </table>
+    </div>
+    <h3>Highlights</h3>
+    <p class="small">A word, a phrase or a regex, colored wherever it shows in the text view: XML and text logs alike. A later highlight wins where two meet.</p>
+    <div id="cs-highlights" class="cs-highlights"></div>
+    <button type="button" id="cs-add">Add highlight</button>
+    <div class="cs-foot">
+      <button type="button" id="cs-export" title="Save these colors and highlights to a file">Export</button>
+      <button type="button" id="cs-import" title="Load colors and highlights from a file">Import</button>
+      <input type="file" id="cs-import-file" accept=".json,application/json" hidden>
+      <span id="cs-msg" class="small" aria-live="polite"></span>
+      <span class="spacer"></span>
+      <button type="button" id="cs-done" class="primary">Done</button>
+    </div>
+  </dialog>
 </body>
 </html>

@@ -20,7 +20,6 @@
   --c-room-name: #ffffff;
   --c-room-name-bg: #26324a;
   --c-room-desc: #c2c8d4;
-  --c-link: inherit;
   --c-typed: #ffb86c;
   --c-script: #7aa2f7;
   --c-lich: #8b92a3;
@@ -30,6 +29,10 @@
   --c-death: #ff8a80;
   --c-loot: #e6c07b;
   --c-inv: #a9b1c6;
+  --c-link: #79a6e0;
+  --c-cmd: #6fc3cc;
+  --c-familiar: #d8b86a;
+  --c-logons: #9aa5b8;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -64,6 +67,10 @@
   --c-death: #b3261e;
   --c-loot: #8a6100;
   --c-inv: #4b5563;
+  --c-link: #1f5fb8;
+  --c-cmd: #0d7682;
+  --c-familiar: #7a5c00;
+  --c-logons: #5f6673;
 }
 
 @media (prefers-color-scheme: light) {
@@ -97,6 +104,10 @@
     --c-death: #b3261e;
     --c-loot: #8a6100;
     --c-inv: #4b5563;
+    --c-link: #1f5fb8;
+    --c-cmd: #0d7682;
+    --c-familiar: #7a5c00;
+    --c-logons: #5f6673;
   }
 }
 
@@ -308,13 +319,23 @@ input.bad { border-color: var(--bad); }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .row.cur mark { background: var(--mark-cur); }
 
-/* Game text */
+/* Game text, colored as a front end does. One span can carry several of
+   these classes (a link in a room description is "s-roomdesc a"), so the
+   order is the precedence, last wins: room styles, then links, then a
+   creature's bold and the presets. The person's own colors (colors.js) are a
+   stylesheet adopted after this one, in the same order. */
+.s-roomname, .p-roomname { color: var(--c-room-name); background: var(--c-room-name-bg); font-weight: 700; }
+.s-roomdesc, .p-roomdesc { color: var(--c-room-desc); }
+.a { color: var(--c-link); }
+.d { color: var(--c-cmd); }
 .b { color: var(--c-bold); font-weight: 600; }
 .p-speech { color: var(--c-speech); }
 .p-whisper { color: var(--c-whisper); }
 .p-thought { color: var(--c-thought); }
-.s-roomname { color: var(--c-room-name); background: var(--c-room-name-bg); font-weight: 700; }
-.s-roomdesc { color: var(--c-room-desc); }
+.p-debug { color: var(--c-script); font-style: italic; }
+.st-familiar { color: var(--c-familiar); }
+.st-voln { color: var(--c-thought); }
+.st-logons, .st-logoffs, .st-disconnects { color: var(--c-logons); }
 .st-thoughts { color: var(--c-thought); }
 .st-death { color: var(--c-death); }
 .st-loot { color: var(--c-loot); }
@@ -369,3 +390,37 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
   .row .ts { min-width: 0; }
   .welcome { padding: 18px; }
 }
+
+/* Colors and highlights dialog */
+.colors-dialog {
+  width: min(960px, 94vw);
+  max-height: 88vh;
+  padding: 16px 20px;
+  background: var(--bg2);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 45%);
+}
+.colors-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.colors-dialog h2 { margin: 0; font-size: 17px; }
+.colors-dialog h3 { margin: 18px 0 4px; font-size: 15px; }
+.cs-head { display: flex; align-items: center; justify-content: space-between; }
+.cs-scheme { display: flex; gap: 10px; align-items: center; margin: 8px 0; }
+.cs-table-wrap { overflow-x: auto; }
+.cs-table { border-collapse: collapse; width: 100%; }
+.cs-table th { text-align: left; font-size: 12px; color: var(--dim); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.cs-table td { padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+.cs-table tr.off td:nth-child(n + 3) { opacity: 0.5; }
+.cs-table input[type="color"], .cs-hl input[type="color"] { width: 34px; height: 24px; padding: 0 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg3); vertical-align: middle; }
+.cs-reset-row { padding: 0 6px; margin-left: 4px; }
+.cs-preview { display: inline-block; font: 13px/1.5 var(--mono); background: var(--bg); color: var(--fg); padding: 1px 8px; border-radius: 4px; border: 1px solid var(--line); white-space: pre; }
+.cs-highlights { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 8px; }
+.cs-hl { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.cs-hl .cs-pattern { font: 13px var(--mono); color: var(--fg); background: var(--bg3); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+.cs-hl .cs-pattern.bad { border-color: var(--bad); }
+.cs-hl-opts { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.cs-hl-opts label { display: inline-flex; align-items: center; gap: 4px; }
+.cs-hl-opts .cs-preview { margin-left: auto; }
+.cs-foot { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+.opts button { margin-top: 4px; }

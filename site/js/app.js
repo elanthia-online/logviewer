@@ -3,6 +3,8 @@
 
 import { entriesFromDrop, entriesFromFileList, entriesFromHandle, formatBytes, groupSessions, readLogText } from './files.js';
 import { CH, KIND, SPELLS_STREAM, SUPPRESSED_STREAMS, parseLog } from './parse.js';
+import { ELEMENTS, SCHEMES, compileHighlights, loadSettings, matchRanges, sanitizeSettings, saveSettings, schemeOf, settingsCss, withScheme } from './colors.js';
+import { unwrap, wrapRanges } from './marks.js';
 import { escapeHtml, lineHtml } from './render.js';
 import { VirtualList } from './virtual-list.js';
 
@@ -54,9 +56,23 @@ const state = {
 };
 
 const viewer = $('viewer');
+// Colors and highlights (colors.js): one generated stylesheet, adopted
+// through the CSSOM, and the compiled highlights the list applies to each
+// block it builds.
+const colors = { settings: loadSettings(localStorage), compiled: { rules: [], errors: new Map() }, sheet: null };
+try {
+  colors.sheet = new CSSStyleSheet();
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, colors.sheet];
+} catch {
+  colors.sheet = null;
+}
+
 const list = new VirtualList(viewer, {
   renderRow,
-  onBlockRendered: (el) => highlightBlock(el),
+  onBlockRendered: (el) => {
+    applyHighlights(el);
+    highlightBlock(el);
+  },
 });
 
 // ---- Opening -------------------------------------------------------------
@@ -701,39 +717,37 @@ function repaintMatches() {
 }
 
 function highlightBlock(el) {
-  for (const m of el.querySelectorAll('mark')) m.replaceWith(...m.childNodes);
-  el.normalize();
+  unwrap(el, 'mark');
   const re = state.find.highlight;
   if (!re) return;
-  for (const row of el.querySelectorAll('.row.match .tx')) markText(row, re);
+  for (const tx of el.querySelectorAll('.row.match .tx')) markText(tx, re);
 }
 
 function markText(root, re) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const node of nodes) {
-    const s = node.nodeValue;
-    re.lastIndex = 0;
-    let m;
-    let last = 0;
-    const frag = document.createDocumentFragment();
-    let any = false;
-    while ((m = re.exec(s))) {
-      if (!m[0].length) {
-        re.lastIndex++;
+  wrapRanges(root, matchRanges(root.textContent, re), () => document.createElement('mark'));
+}
+
+// The person's highlights, on each row of a block, in the text view.
+function applyHighlights(el) {
+  const rules = colors.compiled.rules;
+  if (!rules.length || state.mode !== 'text') return;
+  for (const row of el.children) {
+    const tx = row.querySelector('.tx');
+    if (!tx) continue;
+    const text = tx.textContent;
+    for (const h of rules) {
+      if (h.line) {
+        h.re.lastIndex = 0;
+        if (h.re.test(text)) row.classList.add(`hll-${h.i}`);
         continue;
       }
-      any = true;
-      frag.append(s.slice(last, m.index));
-      const mark = document.createElement('mark');
-      mark.textContent = m[0];
-      frag.append(mark);
-      last = m.index + m[0].length;
-    }
-    if (any) {
-      frag.append(s.slice(last));
-      node.replaceWith(frag);
+      const ranges = matchRanges(text, h.re);
+      if (!ranges.length) continue;
+      wrapRanges(tx, ranges, () => {
+        const span = document.createElement('span');
+        span.className = `hl-${h.i}`;
+        return span;
+      });
     }
   }
 }
@@ -974,6 +988,305 @@ function setFollow(on) {
     }
   }, 2000);
 }
+
+// ---- Colors and highlights dialog ------------------------------------------
+
+/** Applies the color settings: stylesheet, compiled highlights, storage. */
+function applyColors({ rerender = false } = {}) {
+  colors.compiled = compileHighlights(colors.settings.highlights);
+  if (colors.sheet) colors.sheet.replaceSync(settingsCss(colors.settings));
+  saveSettings(localStorage, colors.settings);
+  if (rerender && state.doc) list.refresh();
+}
+applyColors();
+
+const csDialog = $('colors-dialog');
+
+function openColors() {
+  closePopovers();
+  buildElementsTable();
+  buildHighlights();
+  syncScheme();
+  $('cs-msg').textContent = '';
+  csDialog.showModal();
+}
+$('colors-btn').addEventListener('click', openColors);
+$('opts-colors').addEventListener('click', openColors);
+$('cs-done').addEventListener('click', () => csDialog.close());
+$('cs-close').addEventListener('click', () => csDialog.close());
+csDialog.addEventListener('close', () => flushHighlights());
+
+function syncScheme() {
+  const name = schemeOf(colors.settings);
+  $('cs-scheme').value = name;
+  $('cs-scheme').querySelector('[value=custom]').hidden = name !== 'custom';
+}
+
+$('cs-scheme').addEventListener('change', (e) => {
+  const name = e.target.value;
+  if (!SCHEMES[name]) return;
+  colors.settings = withScheme(colors.settings, name);
+  const theme = SCHEMES[name].theme;
+  if (theme) {
+    prefs.theme = theme;
+    savePrefs();
+    setTheme(theme);
+  }
+  applyColors();
+  buildElementsTable();
+  syncScheme();
+});
+
+$('cs-reset').addEventListener('click', () => {
+  colors.settings = { ...colors.settings, elements: {} };
+  applyColors();
+  buildElementsTable();
+  syncScheme();
+});
+
+/** "rgb(1, 2, 3)" as "#010203"; null for a transparent color. */
+function toHex(css) {
+  const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+%?))?/.exec(css);
+  if (!m) return null;
+  if (m[4] !== undefined && parseFloat(m[4]) === 0) return null;
+  return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function input(type, attrs = {}) {
+  const el = document.createElement('input');
+  el.type = type;
+  Object.assign(el, attrs);
+  return el;
+}
+
+function cell(...children) {
+  const td = document.createElement('td');
+  td.append(...children);
+  return td;
+}
+
+function buildElementsTable() {
+  const body = $('cs-elements');
+  body.replaceChildren(...ELEMENTS.map(elementRow));
+  for (const tr of body.children) readElementRow(tr);
+}
+
+function elementRow(el) {
+  const tr = document.createElement('tr');
+  tr.dataset.key = el.key;
+  const on = input('checkbox', { className: 'cs-on', title: 'Color it (off: plain text)' });
+  on.setAttribute('aria-label', `Color ${el.label}`);
+  const name = document.createElement('span');
+  name.textContent = el.label;
+  const fg = input('color', { className: 'cs-fg', title: 'Text color' });
+  fg.setAttribute('aria-label', `${el.label} text color`);
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'cs-reset-row';
+  reset.textContent = '↺';
+  reset.title = 'Back to the scheme\'s color';
+  reset.setAttribute('aria-label', `Reset ${el.label}`);
+  const bgOn = input('checkbox', { className: 'cs-bg-on', title: 'Background' });
+  bgOn.setAttribute('aria-label', `${el.label} background on`);
+  const bg = input('color', { className: 'cs-bg', title: 'Background color' });
+  bg.setAttribute('aria-label', `${el.label} background color`);
+  const bold = input('checkbox', { className: 'cs-bold', title: 'Bold' });
+  bold.setAttribute('aria-label', `${el.label} bold`);
+  const preview = document.createElement('span');
+  preview.className = 'cs-preview';
+  preview.innerHTML = el.sample; // a constant from colors.js, not log text
+  tr.append(cell(on), cell(name), cell(fg, reset), cell(bgOn, bg), cell(bold), cell(preview));
+
+  const update = (patch) => {
+    const cur = { ...(colors.settings.elements[el.key] ?? {}), ...patch };
+    if (cur.on !== false) delete cur.on;
+    if (Object.keys(cur).length) colors.settings.elements[el.key] = cur;
+    else delete colors.settings.elements[el.key];
+    applyColors();
+    syncScheme();
+    readElementRow(tr);
+  };
+  on.addEventListener('change', () => update({ on: on.checked }));
+  fg.addEventListener('input', () => update({ fg: fg.value }));
+  bgOn.addEventListener('change', () => update({ bg: bgOn.checked ? bg.value : '' }));
+  bg.addEventListener('input', () => update({ bg: bg.value }));
+  bold.addEventListener('change', () => update({ bold: bold.checked }));
+  reset.addEventListener('click', () => {
+    const scheme = SCHEMES[schemeOf(colors.settings)] ?? SCHEMES.builtin;
+    const base = scheme.elements[el.key];
+    if (base) colors.settings.elements[el.key] = structuredClone(base);
+    else delete colors.settings.elements[el.key];
+    applyColors();
+    syncScheme();
+    readElementRow(tr);
+  });
+  return tr;
+}
+
+/** Shows an element row's current colors, read from its sample. */
+function readElementRow(tr) {
+  const o = colors.settings.elements[tr.dataset.key] ?? {};
+  const target = tr.querySelector('.cs-preview [data-t]');
+  const cs = getComputedStyle(target);
+  const on = o.on !== false;
+  tr.querySelector('.cs-on').checked = on;
+  tr.querySelector('.cs-fg').value = toHex(cs.color) ?? '#000000';
+  const bg = toHex(cs.backgroundColor);
+  tr.querySelector('.cs-bg-on').checked = bg !== null;
+  if (bg) tr.querySelector('.cs-bg').value = bg;
+  tr.querySelector('.cs-bold').checked = Number.parseInt(cs.fontWeight, 10) >= 600;
+  tr.querySelector('.cs-reset-row').disabled = !colors.settings.elements[tr.dataset.key];
+  for (const sel of ['.cs-fg', '.cs-bg-on', '.cs-bg', '.cs-bold']) tr.querySelector(sel).disabled = !on;
+  tr.classList.toggle('off', !on);
+}
+
+let highlightTimer = 0;
+function scheduleHighlights() {
+  clearTimeout(highlightTimer);
+  highlightTimer = setTimeout(flushHighlights, 300);
+}
+function flushHighlights() {
+  if (!highlightTimer) return;
+  clearTimeout(highlightTimer);
+  highlightTimer = 0;
+  applyColors({ rerender: true });
+  for (const row of $('cs-highlights').querySelectorAll('.cs-hl')) markHighlightError(row);
+}
+
+function markHighlightError(row) {
+  const err = colors.compiled.errors.get(Number(row.dataset.i));
+  const pat = row.querySelector('.cs-pattern');
+  pat.classList.toggle('bad', Boolean(err));
+  pat.title = err ? `Not a valid regex: ${err}` : '';
+}
+
+function buildHighlights() {
+  const box = $('cs-highlights');
+  box.replaceChildren();
+  colors.settings.highlights.forEach((h, i) => box.appendChild(highlightRow(h, i)));
+  if (!colors.settings.highlights.length) {
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = 'No highlights yet.';
+    box.appendChild(p);
+  }
+}
+
+function labeled(text, control) {
+  const l = document.createElement('label');
+  l.append(control, ` ${text}`);
+  return l;
+}
+
+function highlightRow(h, i) {
+  const row = document.createElement('div');
+  row.className = 'cs-hl';
+  row.dataset.i = String(i);
+  const pattern = input('text', { className: 'cs-pattern', value: h.pattern, placeholder: 'A word, a phrase or a regex' });
+  pattern.setAttribute('aria-label', `Highlight ${i + 1} pattern`);
+  const regex = input('checkbox', { checked: h.regex });
+  const cased = input('checkbox', { checked: h.caseSensitive });
+  const line = input('checkbox', { checked: h.line });
+  const fgOn = input('checkbox', { checked: h.fg !== '' });
+  const fg = input('color', { value: h.fg || '#ffcc00' });
+  fg.setAttribute('aria-label', `Highlight ${i + 1} text color`);
+  const bgOn = input('checkbox', { checked: h.bg !== '' });
+  const bg = input('color', { value: h.bg || '#3a3000' });
+  bg.setAttribute('aria-label', `Highlight ${i + 1} background`);
+  const sample = document.createElement('span');
+  sample.className = 'cs-preview';
+  const inner = document.createElement('span');
+  inner.className = `hl-${i}`;
+  inner.textContent = 'Sample';
+  sample.appendChild(inner);
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '✕';
+  remove.title = 'Remove this highlight';
+  remove.setAttribute('aria-label', `Remove highlight ${i + 1}`);
+
+  const opts = document.createElement('div');
+  opts.className = 'cs-hl-opts';
+  opts.append(
+    labeled('Regex', regex),
+    labeled('Match case', cased),
+    labeled('Whole line', line),
+    labeled('Text', fgOn), fg,
+    labeled('Background', bgOn), bg,
+    sample, remove,
+  );
+  row.append(pattern, opts);
+
+  const sync = () => {
+    Object.assign(h, {
+      pattern: pattern.value,
+      regex: regex.checked,
+      caseSensitive: cased.checked,
+      line: line.checked,
+      fg: fgOn.checked ? fg.value : '',
+      bg: bgOn.checked ? bg.value : '',
+    });
+    if (colors.sheet) colors.sheet.replaceSync(settingsCss(colors.settings));
+    scheduleHighlights();
+  };
+  for (const el of [pattern, regex, cased, line, fgOn, bgOn]) el.addEventListener(el === pattern ? 'input' : 'change', sync);
+  fg.addEventListener('input', () => {
+    fgOn.checked = true;
+    sync();
+  });
+  bg.addEventListener('input', () => {
+    bgOn.checked = true;
+    sync();
+  });
+  remove.addEventListener('click', () => {
+    colors.settings.highlights.splice(i, 1);
+    clearTimeout(highlightTimer);
+    highlightTimer = 0;
+    applyColors({ rerender: true });
+    buildHighlights();
+  });
+  markHighlightError(row);
+  return row;
+}
+
+$('cs-add').addEventListener('click', () => {
+  colors.settings.highlights.push({ pattern: '', regex: false, caseSensitive: false, line: false, fg: '#ffcc00', bg: '' });
+  saveSettings(localStorage, colors.settings);
+  buildHighlights();
+  const rows = $('cs-highlights').querySelectorAll('.cs-pattern');
+  rows[rows.length - 1].focus();
+});
+
+$('cs-export').addEventListener('click', () => {
+  flushHighlights();
+  const blob = new Blob([`${JSON.stringify(colors.settings, null, 2)}\n`], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'logviewer-colors.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+});
+
+$('cs-import').addEventListener('click', () => $('cs-import-file').click());
+$('cs-import-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const raw = JSON.parse(await file.text());
+    if (!raw || typeof raw !== 'object' || (!raw.elements && !raw.highlights)) throw new Error('it has no colors or highlights');
+    colors.settings = sanitizeSettings(raw);
+    applyColors({ rerender: true });
+    buildElementsTable();
+    buildHighlights();
+    syncScheme();
+    $('cs-msg').textContent = `Imported ${colors.settings.highlights.length} highlights.`;
+  } catch (err) {
+    $('cs-msg').textContent = `Could not import ${file.name}: ${err.message}`;
+  }
+});
 
 // ---- Bits -------------------------------------------------------------------
 

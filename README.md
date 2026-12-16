@@ -6,6 +6,11 @@ browser: <https://elanthia-online.github.io/logviewer/>
 - Opens a whole logs folder, single files, or whatever you drop on the page:
   `.xml`, `.log` and `.txt` logs and their `.gz` copies.
 - Shows an XML log as the game text, or as the raw XML.
+- Colors the text as a front end does: creatures (monsterbold), links, speech,
+  whispers, thoughts, room names. Every color can be changed or turned off
+  under **Colors**, which also has a ProfanityFE scheme and highlights (a word
+  or a regex, colored wherever it shows, in text logs too). Settings stay in
+  the browser and can be exported and imported as a file.
 - Filters by stream and line kind: just speech, just thoughts, the inventory
   stream, your typed commands, script output.
 - Finds within a log, and searches every open log at once.
@@ -66,6 +71,8 @@ you already have.
 |---|---|
 | `site/js/parse.js` | Splits a log into lines, stamps, kinds and stream pieces; the text rules |
 | `site/js/render.js` | Line HTML for the text and XML views (all log text escaped) |
+| `site/js/colors.js` | Color settings, schemes and highlights; the stylesheet they make |
+| `site/js/marks.js` | Wraps highlight and find matches, across the renderer's spans |
 | `site/js/files.js` | Folder and file reading, gzip, log.lic's path names, `--both` pairing |
 | `site/js/virtual-list.js` | Builds only the rows near the screen |
 | `site/js/search-worker.js` | Searches files in background workers |
