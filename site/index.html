@@ -6,9 +6,25 @@
   <!-- No network access: logs are read from disk and never leave the browser. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Read Lich log.lic game logs (XML, text, gzipped) in your browser. Nothing is uploaded.">
   <title>Lich Log Viewer</title>
+  <meta name="description" content="Read the GemStone IV and DragonRealms logs Lich's log.lic writes, in your browser: game text or raw XML, each stream on its own, front-end colors, and search across every log. Nothing is uploaded.">
+  <meta name="theme-color" content="#1f3550">
+  <link rel="canonical" href="https://logviewer.elanthia.online/">
+  <!-- The preview chat apps and social sites show for a link (Discord, Slack...). -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lich Log Viewer">
+  <meta property="og:title" content="Lich Log Viewer: your game logs, readable">
+  <meta property="og:description" content="Open the logs Lich's log.lic writes, XML or text, gzipped or not. See the game text or the raw XML, just the speech or any stream, colored as a front end does, and search a month of logs at once. Read in your browser, never uploaded.">
+  <meta property="og:url" content="https://logviewer.elanthia.online/">
+  <meta property="og:image" content="https://logviewer.elanthia.online/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Lich Log Viewer showing a made-up GemStone IV log: a room, a fight with a plague rat, speech and script commands, in front-end colors">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script src="js/theme-init.js"></script>
   <link rel="stylesheet" href="css/app.css">
   <script type="module" src="js/app.js"></script>
 </head>
@@ -120,6 +136,7 @@
         <div class="welcome-actions">
           <button type="button" id="w-open-folder" class="primary">Open folder</button>
           <button type="button" id="w-open-files">Open files</button>
+          <button type="button" id="w-sample" title="Open a made-up log to see what the viewer does">Try a sample log</button>
         </div>
         <h3>What you can see depends on how you logged</h3>
         <table>

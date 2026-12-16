@@ -7,7 +7,8 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "e2e": "playwright test --project=chromium",
-    "serve": "node tools/serve.mjs"
+    "serve": "node tools/serve.mjs",
+    "screenshots": "node tools/screenshots.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0"

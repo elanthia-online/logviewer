@@ -15,6 +15,7 @@ browser: <https://logviewer.elanthia.online/>
   stream, your typed commands, script output.
 - Finds within a log, and searches every open log at once.
 - Saves what is shown as a `.txt` file.
+- **Try a sample log** opens a made-up log, to see all of this without your own.
 - Chrome and Edge can open a folder "live" and follow a log as it is written.
 
 **Your logs stay on your computer.** The page is static files on GitHub Pages
@@ -62,7 +63,11 @@ npm run serve        # http://localhost:8080
 npm test             # unit tests (node:test)
 npx playwright install chromium
 npm run e2e          # browser tests
+npm run screenshots  # remakes site/img/og.png (the link preview) and the icons
 ```
+
+Run `npm run screenshots` after a change to how the page looks, so the preview
+a shared link shows in Discord and elsewhere stays true to it.
 
 `CHROMIUM_PATH=/path/to/chrome npm run e2e` runs the browser tests on a Chromium
 you already have.
@@ -76,6 +81,8 @@ you already have.
 | `site/js/files.js` | Folder and file reading, gzip, log.lic's path names, `--both` pairing |
 | `site/js/virtual-list.js` | Builds only the rows near the screen |
 | `site/js/search-worker.js` | Searches files in background workers |
+| `site/js/sample.js` | The made-up sample log (a module, so the page fetches nothing) |
+| `site/js/theme-init.js` | Applies the saved theme before the first paint |
 | `site/js/app.js` | The page |
 
 Pushes to `main` run the tests and publish `site/` to GitHub Pages.

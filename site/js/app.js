@@ -1,7 +1,7 @@
 // The page: opening logs, the file list, the viewer, find, and search
 // across files.
 
-import { entriesFromDrop, entriesFromFileList, entriesFromHandle, formatBytes, groupSessions, readLogText } from './files.js';
+import { describePath, entriesFromDrop, entriesFromFileList, entriesFromHandle, formatBytes, groupSessions, readLogText } from './files.js';
 import { CH, KIND, SPELLS_STREAM, SUPPRESSED_STREAMS, parseLog } from './parse.js';
 import { ELEMENTS, SCHEMES, compileHighlights, loadSettings, matchRanges, sanitizeSettings, saveSettings, schemeOf, settingsCss, withScheme } from './colors.js';
 import { unwrap, wrapRanges } from './marks.js';
@@ -85,6 +85,15 @@ $('folder-input').addEventListener('change', (e) => {
   setEntries(entriesFromFileList(e.target.files), null);
   e.target.value = '';
 });
+$('w-sample').addEventListener('click', () => openSample());
+
+// The made-up sample log, a module so no request leaves the page.
+async function openSample() {
+  const { SAMPLE_PATH, SAMPLE_LOG } = await import('./sample.js');
+  const file = new File([SAMPLE_LOG], SAMPLE_PATH.split('/').pop(), { type: 'text/xml' });
+  setEntries([{ file, info: describePath(SAMPLE_PATH), size: file.size, sample: true }], null);
+}
+
 $('files-input').addEventListener('change', (e) => {
   setEntries(entriesFromFileList(e.target.files), null);
   e.target.value = '';
@@ -335,7 +344,9 @@ async function loadEntry(entry, { keepPosition = false, then = null } = {}) {
   if (!keepPosition || state.preset !== 'custom') state.mask = presetMask(state.preset);
   buildChannels();
   updateToolbar();
-  setNotice(read.truncated ? 'This gzip file ends early (still being written, or damaged): showing what could be read.' : '', read.truncated);
+  if (read.truncated) setNotice('This gzip file ends early (still being written, or damaged): showing what could be read.', true);
+  else if (entry.sample) setNotice('A made-up sample log. Open your own with Open folder or Open files, or drop them here.');
+  else setNotice('');
   $('welcome').hidden = true;
   $('toolbar').hidden = false;
   viewer.hidden = false;

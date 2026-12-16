@@ -17,6 +17,9 @@ const types = {
   '.svg': 'image/svg+xml',
   '.json': 'application/json',
   '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml',
 };
 
 createServer((req, res) => {
@@ -30,7 +33,9 @@ createServer((req, res) => {
     if (statSync(path).isDirectory()) path = join(path, 'index.html');
     statSync(path);
   } catch {
-    res.writeHead(404).end('not found');
+    // As GitHub Pages does: the site's 404.html, with a 404 status.
+    res.writeHead(404, { 'content-type': types['.html'] });
+    createReadStream(join(root, '404.html')).pipe(res);
     return;
   }
   res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
