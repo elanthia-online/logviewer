@@ -146,3 +146,20 @@ test('export, then import a file with bad values: only the good ones are kept', 
   await page.locator('#cs-import-file').setInputFiles(bad);
   await expect(page.locator('#cs-msg')).toContainText('Could not import bad.json');
 });
+
+test('the Saga scheme: its background, text, creature and room colors', async ({ page }) => {
+  await openFixture(page);
+  const viewer = page.locator('#viewer');
+  await openDialog(page);
+  await page.locator('#cs-scheme').selectOption('saga');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(() => viewer.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(35, 42, 55)');
+  expect(await color(viewer)).toBe('rgb(216, 221, 230)');
+  expect(await color(viewer.locator('.b').first())).toBe('rgb(255, 82, 82)');
+  expect(await weight(viewer.locator('.b').first())).toBe('400');
+  expect(await color(viewer.locator('.s-roomname'))).toBe('rgb(122, 182, 254)');
+  expect(Number(await weight(viewer.locator('.s-roomname')))).toBeGreaterThanOrEqual(600);
+  expect(await color(viewer.locator('.ts').nth(1))).toBe('rgb(181, 188, 199)');
+  await expect(elementRow(page, 'text').locator('.cs-bg-on')).toBeChecked();
+  await expect(elementRow(page, 'text').locator('.cs-bg')).toHaveValue('#232a37');
+});

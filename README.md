@@ -8,7 +8,7 @@ browser: <https://elanthia-online.github.io/logviewer/>
 - Shows an XML log as the game text, or as the raw XML.
 - Colors the text as a front end does: creatures (monsterbold), links, speech,
   whispers, thoughts, room names. Every color can be changed or turned off
-  under **Colors**, which also has a ProfanityFE scheme and highlights (a word
+  under **Colors**, which also has ProfanityFE and Saga schemes and highlights (a word
   or a regex, colored wherever it shows, in text logs too). Settings stay in
   the browser and can be exported and imported as a file.
 - Filters by stream and line kind: just speech, just thoughts, the inventory

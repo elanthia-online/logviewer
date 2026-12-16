@@ -1126,7 +1126,7 @@ function elementRow(el) {
 /** Shows an element row's current colors, read from its sample. */
 function readElementRow(tr) {
   const o = colors.settings.elements[tr.dataset.key] ?? {};
-  const target = tr.querySelector('.cs-preview [data-t]');
+  const target = tr.querySelector('.cs-preview [data-t]') ?? tr.querySelector('.cs-preview');
   const cs = getComputedStyle(target);
   const on = o.on !== false;
   tr.querySelector('.cs-on').checked = on;

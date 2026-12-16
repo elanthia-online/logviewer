@@ -15,12 +15,17 @@
  * put on that kind of text. sample: how it looks, for the settings dialog
  * (static HTML; data-t marks the node whose computed style is read).
  *
+ * The first two are the log itself (its text color and background) and
+ * its times; a sample without data-t reads the sample box itself.
+ *
  * The order is the order of precedence, last wins: one span can carry
  * several of these classes (a link in a room description is
  * "s-roomdesc a"), so room styles come first, then links, then creatures'
  * bold and the presets, as a front end layers them.
  */
 export const ELEMENTS = [
+  { key: 'text', label: 'Text and background', sel: [''], sample: 'You feel ready.' },
+  { key: 'times', label: 'Times', sel: ['.ts'], sample: '<span class="ts" data-t>03:30:15</span> You feel ready.' },
   { key: 'roomName', label: 'Room name', sel: ['.s-roomname', '.p-roomname'], sample: '<span class="s-roomname" data-t>[Town Square]</span>' },
   { key: 'roomDesc', label: 'Room description', sel: ['.s-roomdesc', '.p-roomdesc'], sample: '<span class="s-roomdesc" data-t>A wide square paved in old stone.</span>' },
   { key: 'links', label: 'Object links', sel: ['.a'], sample: 'You also see a <span class="a" data-t>wooden fountain</span>.' },
@@ -63,6 +68,27 @@ export const SCHEMES = {
       roomDesc: { fg: '' },
       familiar: { fg: '', bg: '#00001a' },
       scriptCmd: { fg: '#555555' },
+    },
+  },
+  // Saga 0.11.6's defaults: its settings' panel background (panelBg),
+  // story text (propColor) and Lich and timestamp colors, and the --hl-*
+  // colors of its stylesheet's :root (not its optional ambient skins).
+  // Saga's creatures are not bold; its room names are (weight 600).
+  saga: {
+    label: 'Saga',
+    theme: 'dark',
+    elements: {
+      text: { fg: '#d8dde6', bg: '#232a37' },
+      times: { fg: '#b5bcc7' },
+      roomName: { fg: '#7ab6fe', bg: '', bold: true },
+      roomDesc: { fg: '#b5c3d9' },
+      links: { fg: '#7ab6fe' },
+      commands: { fg: '#b5b5b5' },
+      monsterbold: { fg: '#ff5252', bold: false },
+      speech: { fg: '#00b529' },
+      whisper: { fg: '#65f9e9' },
+      thought: { fg: '#887df2' },
+      lich: { fg: '#b5bcc7' },
     },
   },
 };

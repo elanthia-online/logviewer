@@ -74,3 +74,12 @@ test('schemes: applying one keeps highlights, and schemeOf tells which applies',
   // The scheme itself is not changed by edits to settings made from it.
   assert.equal(SCHEMES.profanity.elements.monsterbold.fg, '#d2bc2a');
 });
+
+test('the Saga scheme sets the log\'s own text and background, and settingsCss scopes them to the log', () => {
+  const s = withScheme(defaultSettings(), 'saga');
+  assert.equal(schemeOf(s), 'saga');
+  const css = settingsCss(s);
+  assert.match(css, /^\.viewer:not\(\.plain\) , \.cs-preview  \{ color: #d8dde6; background: #232a37; \}$/m);
+  assert.match(css, /\.viewer:not\(\.plain\) \.ts, \.cs-preview \.ts \{ color: #b5bcc7; \}/);
+  assert.match(css, /\.b, \.cs-preview \.b \{ color: #ff5252; font-weight: normal; \}/);
+});
