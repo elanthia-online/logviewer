@@ -1,0 +1,26 @@
+# Dependabot version updates. Please see the documentation for all options:
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+#
+# The site itself has no dependencies; npm only holds the test runner
+# (@playwright/test). CI installs the browsers that match the locked version,
+# so a Playwright bump is tested on the browsers it brings.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
