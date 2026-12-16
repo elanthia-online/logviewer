@@ -110,12 +110,18 @@ document.addEventListener('drop', async (e) => {
   const roots = [...e.dataTransfer.items].map((it) => it.webkitGetAsEntry?.()).filter(Boolean);
   const files = [...e.dataTransfer.files];
   setNotice('Reading what you dropped…');
-  try {
-    const entries = roots.length ? await entriesFromDrop(roots) : entriesFromFileList(files);
-    setEntries(entries, null);
-  } catch (err) {
-    setNotice(`Could not read what you dropped: ${err.message}`, true);
+  // Walk dropped folders when the browser offers entries; when it does not,
+  // or walking them fails, the dropped files themselves still open.
+  let entries = [];
+  if (roots.length) {
+    try {
+      entries = await entriesFromDrop(roots);
+    } catch {
+      entries = [];
+    }
   }
+  if (!entries.length) entries = entriesFromFileList(files);
+  setEntries(entries, null);
 });
 
 function setEntries(entries, dirHandle) {
