@@ -37,3 +37,22 @@ test('the saved theme applies before the app script runs', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
+
+test('a stylesheet that failed to load is requested again, and the page gets its layout', async ({ page }) => {
+  let blocked = 0;
+  await page.route(/\/css\/app\.css$/, (route) => {
+    blocked++;
+    return route.abort();
+  });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).display)).toBe('flex');
+  expect(blocked).toBe(1);
+  await expect(page.locator('#notice')).toBeHidden();
+});
+
+test('a stylesheet that stays blocked gets a notice saying so', async ({ page }) => {
+  await page.route(/\/css\/app\.css/, (route) => route.abort('blockedbyclient'));
+  await page.goto('/');
+  await expect(page.locator('#notice')).toContainText('stylesheet (css/app.css) did not load');
+  await expect(page.locator('#notice')).toBeVisible();
+});

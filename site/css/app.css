@@ -1,4 +1,6 @@
 :root {
+  /* app.js reads this to tell that the stylesheet applied. */
+  --lv-css: 1;
   color-scheme: dark;
   --bg: #15171c;
   --bg2: #1c1f26;

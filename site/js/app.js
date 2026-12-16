@@ -10,6 +10,27 @@ import { VirtualList } from './virtual-list.js';
 
 const $ = (id) => document.getElementById(id);
 
+// The stylesheet can fail to load or be blocked (a browser extension, a
+// shield, a dropped connection), and then the page shows as plain text with
+// no sign of why. Once the page has loaded, check that it applied (it sets
+// --lv-css on :root); if not, request it once more under a fresh URL, which
+// gets past a failed or bad cached load; and if that fails too, say so.
+function stylesheetApplied() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--lv-css').trim() === '1';
+}
+function checkStylesheet() {
+  if (stylesheetApplied()) return;
+  const retry = document.createElement('link');
+  retry.rel = 'stylesheet';
+  retry.href = `css/app.css?retry=${Date.now()}`;
+  const failed = () => setNotice('The page\'s stylesheet (css/app.css) did not load, so the page shows without its layout. A browser extension or shield may be blocking it: in Brave, turn Shields down for this site and reload.', true);
+  retry.addEventListener('load', () => stylesheetApplied() || failed());
+  retry.addEventListener('error', failed);
+  document.head.appendChild(retry);
+}
+if (document.readyState === 'complete') checkStylesheet();
+else window.addEventListener('load', checkStylesheet, { once: true });
+
 // A word on what a stream holds, where its name does not say.
 const STREAM_NOTES = {
   speech: 'talking', talk: 'talking', ooc: 'out of character', thoughts: 'ESP, LNet',
