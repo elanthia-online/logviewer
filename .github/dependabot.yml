@@ -8,7 +8,10 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # The workflows, and the local action they use.
+    directories:
+      - /
+      - /.github/actions/playwright-browser
     schedule:
       interval: weekly
     open-pull-requests-limit: 3

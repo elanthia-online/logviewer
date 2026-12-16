@@ -14,17 +14,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Unit tests, and the browser tests in Chromium, Firefox and WebKit.
-  # Chromium gates publishing; Firefox and WebKit report but do not block.
+  # Unit tests and the Chromium browser tests: these gate publishing.
   test:
-    name: test (${{ matrix.browser }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    continue-on-error: ${{ matrix.browser != 'chromium' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, firefox, webkit]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,47 +29,34 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Unit tests
-        if: matrix.browser == 'chromium'
         run: npm test
-
-      - name: Playwright version and runner image
-        id: versions
-        run: |
-          echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-          echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
-
-      # The browser itself: downloaded once per Playwright version.
-      - name: Cache ${{ matrix.browser }}
-        id: browser-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/playwright-browser
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.versions.outputs.playwright }}-${{ matrix.browser }}
-      - name: Download ${{ matrix.browser }}
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: npx playwright install ${{ matrix.browser }}
+          browser: chromium
+      - name: Browser tests
+        run: npx playwright test --project=chromium
 
-      # The system libraries the browser needs. GitHub's Ubuntu image ships
-      # Chrome and its libraries, so Chromium needs none. Firefox and WebKit
-      # need packages from apt; apt keeps what it downloads in a folder that
-      # is cached, so a run downloads only packages it has not seen.
-      - name: Cache system packages
-        if: matrix.browser != 'chromium'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+  # Firefox and Safari's engine. They report but do not hold up publishing,
+  # so a slow first download of their system packages delays nothing.
+  other-browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ~/apt-archives
-          key: apt-${{ steps.versions.outputs.image }}-${{ steps.versions.outputs.playwright }}-${{ matrix.browser }}
-          restore-keys: |
-            apt-${{ steps.versions.outputs.image }}-
-            apt-${{ runner.os }}-
-      - name: Install system packages
-        if: matrix.browser != 'chromium'
-        run: |
-          mkdir -p "$HOME/apt-archives/partial"
-          echo "Dir::Cache::Archives \"$HOME/apt-archives\";" | sudo tee /etc/apt/apt.conf.d/99-ci-archives
-          npx playwright install-deps ${{ matrix.browser }}
-          sudo chown -R "$(id -u):$(id -g)" "$HOME/apt-archives"
-
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/playwright-browser
+        with:
+          browser: ${{ matrix.browser }}
       - name: Browser tests
         run: npx playwright test --project=${{ matrix.browser }}
 

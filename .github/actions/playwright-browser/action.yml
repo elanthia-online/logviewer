@@ -1,0 +1,58 @@
+name: Playwright browser
+description: >-
+  Installs one Playwright browser and the system packages it needs, from
+  caches where it can. The browser is cached per Playwright version. GitHub's
+  Ubuntu image already has Chrome's libraries, so Chromium needs no system
+  packages; Firefox and WebKit get theirs from apt, which keeps what it
+  downloads in a cached folder, so a run downloads only packages it has not
+  seen. Run after npm ci.
+
+inputs:
+  browser:
+    description: chromium, firefox or webkit
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Playwright version and runner image
+      id: versions
+      shell: bash
+      run: |
+        echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+    - name: Cache ${{ inputs.browser }}
+      id: browser-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.versions.outputs.playwright }}-${{ inputs.browser }}
+
+    - name: Download ${{ inputs.browser }}
+      if: steps.browser-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright install "$BROWSER"
+      env:
+        BROWSER: ${{ inputs.browser }}
+
+    - name: Cache system packages
+      if: inputs.browser != 'chromium'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/apt-archives
+        key: apt-${{ steps.versions.outputs.image }}-${{ steps.versions.outputs.playwright }}-${{ inputs.browser }}
+        restore-keys: |
+          apt-${{ steps.versions.outputs.image }}-
+          apt-${{ runner.os }}-
+
+    - name: Install system packages
+      if: inputs.browser != 'chromium'
+      shell: bash
+      run: |
+        mkdir -p "$HOME/apt-archives/partial"
+        echo "Dir::Cache::Archives \"$HOME/apt-archives\";" | sudo tee /etc/apt/apt.conf.d/99-ci-archives
+        npx playwright install-deps "$BROWSER"
+        sudo chown -R "$(id -u):$(id -g)" "$HOME/apt-archives"
+      env:
+        BROWSER: ${{ inputs.browser }}
