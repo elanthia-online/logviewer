@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Read Lich log.lic game logs in the browser",
-  "license": "GPL-2.0-only",
+  "license": "BSD-3-Clause",
   "scripts": {
     "test": "node --test test/*.test.js",
     "e2e": "playwright test --project=chromium",

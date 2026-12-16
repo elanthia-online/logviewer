@@ -78,4 +78,4 @@ other players' names and words.
 
 ## License
 
-GPL-2.0, as ProfanityFE and dr-scripts.
+BSD 3-Clause, as Lich 5. See [LICENSE](LICENSE).
