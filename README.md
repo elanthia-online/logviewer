@@ -1,7 +1,7 @@
 # Lich Log Viewer
 
 Read the game logs Lich's `log.lic` writes (GemStone IV and DragonRealms) in a
-browser: <https://elanthia-online.github.io/logviewer/>
+browser: <https://logviewer.elanthia.online/>
 
 - Opens a whole logs folder, single files, or whatever you drop on the page:
   `.xml`, `.log` and `.txt` logs and their `.gz` copies.
