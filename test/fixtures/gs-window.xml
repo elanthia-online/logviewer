@@ -1,0 +1,9 @@
+2026-04-23 9:05pm
+<mode id="GAME"/>
+Please wait for connection to game server.
+<!-- Above contents from reget; full logging now active -->
+<!-- CLIENT -->say Hello<!-- ENDCLIENT -->
+<preset id='speech'>You say</preset>, "Hello."
+<prompt time="1794491908">&gt;</prompt>
+<pushBold/>A <a exist="7" noun="rat">giant rat</a><popBold/> scurries in.
+2026-04-23 21:06:00.004 -04:00

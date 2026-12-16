@@ -1,0 +1,34 @@
+21:14:02.118
+<mode id="GAME"/>
+Please wait for connection to game server.
+<pushStream id="speech"/><preset id='speech'>Brennet says</preset>, "Welcome back."
+<popStream/><preset id='speech'>Brennet says</preset>, "Welcome back."
+<prompt time="1794491908">&gt;</prompt>
+<!-- Above contents from reget; full logging now active -->
+21:14:02.120: [log: XML Logging started, currently logging to C:/lich/logs/GSIV-Aldric/2026/11/2026-11-12_21-14-02.xml]
+21:14:03.500: <!-- CLIENT -->look<!-- ENDCLIENT -->
+21:14:03.610: <nav rm='4216010'/><streamWindow id='room' title='Room' subtitle=" - Town Square - 4216010" location='center' target='drop' resident='true'/><clearStream id='room'/><pushStream id='room'/><compDef id='room desc'>A wide square.</compDef>
+21:14:03.611: <compDef id='room exits'>Obvious paths: <d>north</d>, <d>south</d></compDef><popStream id='room'/>
+21:14:03.612: <resource picture="0"/><style id="roomName" />[Town Square - 228] (u7199)
+21:14:03.612: <style id=""/><style id="roomDesc"/>A wide square paved in &quot;old&quot; stone.  You also see a <a exist="-101" noun="fountain">fountain</a>.<style id=""/>
+21:14:03.613: Also here: <a exist="-102" noun="Brennet">Brennet</a>
+21:14:03.613: Obvious paths: <a exist="-11" coord="1,2" noun="north">north</a>, <a exist="-11" coord="1,2" noun="south">south</a>
+21:14:03.614: <compass><dir value="n"/><dir value="s"/></compass><prompt time="1794491910">&gt;</prompt>
+21:14:05.001: <pushStream id="speech"/><preset id='speech'>Speaking to you, <a exist="-102" noun="Brennet">Brennet</a> exclaims</preset>, "Fish &amp; chips!"
+21:14:05.002: <popStream/>
+21:14:05.003: <preset id='speech'>Speaking to you, <a exist="-102" noun="Brennet">Brennet</a> exclaims</preset>, "Fish &amp; chips!"
+21:14:05.004: <prompt time="1794491912">&gt;</prompt>
+21:14:06.000: <pushStream id="thoughts"/>[Merchant] <a exist="-103" noun="Corwyn">Corwyn</a>: "Selling a cloak."
+<popStream/><prompt time="1794491913">&gt;</prompt>
+21:14:07.250: [custom/bigshot]>attack #555
+21:14:07.300: You swing at a <pushBold/><a exist="555" noun="kobold">kobold</a><popBold/>!
+21:14:07.301: <clearStream id='inv' ifClosed=''/><pushStream id='inv'/>Your worn items are:
+21:14:07.302:   a <a exist="900" noun="cloak">grey cloak</a>
+21:14:07.303: <popStream/>You feel ready.
+21:14:07.400: <stream id="Spells">Spirit Warding I</stream>You hum.
+21:14:08.000: [go2: travel time: 0:00:01.000]
+21:14:08.100: --- Lich: go2 has exited.
+21:14:08.200: <pushStream id="death"/> * Grimble just bit the dust!
+21:14:08.201: <popStream/>
+21:14:09.000: <preset id="whisper">Brennet whispers, "psst"</preset>
+21:15:00.000

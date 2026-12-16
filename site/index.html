@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- No network access: logs are read from disk and never leave the browser. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Read Lich log.lic game logs (XML, text, gzipped) in your browser. Nothing is uploaded.">
+  <title>Lich Log Viewer</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1><img src="favicon.svg" alt="" width="22" height="22"> Lich Log Viewer</h1>
+    <div class="open">
+      <button type="button" id="open-folder" title="Pick the folder log.lic writes to, or one character's folder">Open folder</button>
+      <button type="button" id="open-files" title="Pick one or more log files">Open files</button>
+      <button type="button" id="open-live" hidden title="Open a folder this page can read again as logs grow (Chrome and Edge)">Open folder (live)</button>
+      <button type="button" id="reload" hidden title="Read the folder and the open log again">Reload</button>
+      <label id="follow-wrap" hidden title="Keep reading the open log as it grows"><input type="checkbox" id="follow"> Follow</label>
+      <input type="file" id="folder-input" webkitdirectory multiple hidden>
+      <input type="file" id="files-input" multiple accept=".log,.xml,.txt,.gz" hidden>
+    </div>
+    <span class="spacer"></span>
+    <button type="button" id="side-toggle" class="side-toggle" aria-expanded="true" aria-controls="side">Files</button>
+    <button type="button" id="theme" title="Switch light or dark" aria-label="Switch light or dark">◐</button>
+  </header>
+
+  <div class="layout">
+    <aside class="side" id="side">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-files" aria-selected="true" aria-controls="pane-files">Files</button>
+        <button type="button" role="tab" id="tab-search" aria-selected="false" aria-controls="pane-search">Search all</button>
+      </div>
+      <section id="pane-files" class="pane" role="tabpanel">
+        <input id="file-filter" type="search" placeholder="Filter (e.g. 2026-12-0)" aria-label="Filter files">
+        <div id="tree" class="tree"><p class="hint">No logs open yet.</p></div>
+      </section>
+      <section id="pane-search" class="pane" role="tabpanel" hidden>
+        <form id="search-form" class="search-form">
+          <input id="s-pattern" type="search" placeholder="Search every log" aria-label="Search every log" required>
+          <div class="row-opts">
+            <label><input type="checkbox" id="s-regex"> Regex</label>
+            <label><input type="checkbox" id="s-case"> Match case</label>
+            <label>In <select id="s-mode"><option value="text">text</option><option value="raw">raw XML</option></select></label>
+          </div>
+          <label class="full">Character <select id="s-owner"></select></label>
+          <div class="row-opts">
+            <label>From <input type="date" id="s-from"></label>
+            <label>To <input type="date" id="s-to"></label>
+          </div>
+          <div class="row-opts">
+            <button type="submit" id="s-go">Search</button>
+            <button type="button" id="s-stop" hidden>Stop</button>
+          </div>
+        </form>
+        <div id="s-status" class="s-status" aria-live="polite"></div>
+        <div id="s-results" class="s-results"></div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div class="toolbar" id="toolbar" hidden>
+        <div class="doc-head">
+          <span id="doc-title" class="doc-title"></span>
+          <span id="doc-formats" class="seg" role="group" aria-label="File"></span>
+        </div>
+        <div class="tools">
+          <span class="seg" role="group" aria-label="View">
+            <button type="button" id="mode-text" aria-pressed="true" title="The text the game window shows">Text</button>
+            <button type="button" id="mode-raw" aria-pressed="false" title="The XML as the game sent it">XML</button>
+          </span>
+          <label class="pick">Show
+            <select id="show-preset">
+              <option value="window">Game window</option>
+              <option value="speech">Speech</option>
+              <option value="thoughts">Thoughts</option>
+              <option value="commands">Commands</option>
+              <option value="all">Everything</option>
+              <option value="custom" hidden>Custom</option>
+            </select>
+          </label>
+          <span class="pop-wrap">
+            <button type="button" id="show-custom" aria-expanded="false" aria-controls="channels">Streams ▾</button>
+            <div id="channels" class="popover" hidden></div>
+          </span>
+          <span class="pop-wrap">
+            <button type="button" id="opts-btn" aria-expanded="false" aria-controls="opts">View ▾</button>
+            <div id="opts" class="popover opts" hidden>
+              <label><input type="checkbox" id="opt-colors" checked> Colors</label>
+              <label><input type="checkbox" id="opt-wrap" checked> Wrap long lines</label>
+              <label><input type="checkbox" id="opt-stamps" checked> Times</label>
+              <label><input type="checkbox" id="opt-lines"> Line numbers</label>
+            </div>
+          </span>
+          <span class="find">
+            <input id="find" type="search" placeholder="Find (Ctrl+F)" aria-label="Find in this log">
+            <span id="find-count" class="find-count" aria-live="polite"></span>
+            <button type="button" id="find-prev" title="Previous (Shift+Enter)" aria-label="Previous match">↑</button>
+            <button type="button" id="find-next" title="Next (Enter)" aria-label="Next match">↓</button>
+            <label title="Regular expression"><input type="checkbox" id="find-regex"> .*</label>
+            <label title="Match case"><input type="checkbox" id="find-case"> Aa</label>
+          </span>
+          <button type="button" id="download" title="Save what is shown as a text file">Save .txt</button>
+        </div>
+      </div>
+      <div id="notice" class="notice" hidden></div>
+      <div id="viewer" class="viewer" tabindex="0" hidden></div>
+      <div id="pick-hint" class="pick-hint" hidden>Pick a log on the left.</div>
+
+      <div id="welcome" class="welcome">
+        <h2>Read your Lich logs in the browser</h2>
+        <p>Open the folder <code>log.lic</code> writes to (<code>lich/logs</code>, or one character's folder inside it), or drop log files or folders anywhere on this page. It reads <code>.xml</code>, <code>.log</code> and <code>.txt</code> logs, and <code>.gz</code> copies of them.</p>
+        <p class="privacy"><strong>Your logs stay on your computer.</strong> This page has no server behind it: your browser reads the files and nothing is uploaded. The page makes no network requests, and its security policy blocks them.</p>
+        <div class="welcome-actions">
+          <button type="button" id="w-open-folder" class="primary">Open folder</button>
+          <button type="button" id="w-open-files">Open files</button>
+        </div>
+        <h3>What you can see depends on how you logged</h3>
+        <table>
+          <thead><tr><th>Started with</th><th>You get</th></tr></thead>
+          <tbody>
+            <tr><td><code>;log</code></td><td>A text log: search, typed commands and script lines. No streams; speech is guessed from the words.</td></tr>
+            <tr><td><code>;log --xml</code></td><td>An XML log: switch between text and the raw XML, filter streams, and speech lines from the game window.</td></tr>
+            <tr><td><code>;log --xml --streams</code></td><td>Every stream kept: speech, thoughts, inventory, loot, room and the rest, each on its own.</td></tr>
+            <tr><td><code>;log --both</code></td><td>The text and the XML log of the same session, shown as one.</td></tr>
+          </tbody>
+        </table>
+        <p class="small">Add <code>--timestamp="%F %T"</code> to put a time on every line. Long logs read fine; a month of them can be searched at once under <em>Search all</em>.</p>
+        <h3>Keys</h3>
+        <p class="small"><kbd>Ctrl</kbd>+<kbd>F</kbd> find in the log · <kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd> next / previous match · <kbd>Esc</kbd> clear the find</p>
+        <p class="small"><a href="https://github.com/elanthia-online/logviewer" rel="noopener noreferrer">Source on GitHub</a> · made for <a href="https://github.com/elanthia-online/lich-5" rel="noopener noreferrer">Lich 5</a></p>
+      </div>
+    </main>
+  </div>
+
+  <div id="drop-overlay" class="drop-overlay" hidden><div>Drop log files or folders to open them</div></div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "logviewer",
+  "private": true,
+  "type": "module",
+  "description": "Read Lich log.lic game logs in the browser",
+  "license": "GPL-2.0-only",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "e2e": "playwright test --project=chromium",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}
